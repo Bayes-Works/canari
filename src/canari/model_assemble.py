@@ -78,9 +78,11 @@ class ModelAssemble:
                 # Backward for covar_models
                 y_covar = mu_input_covariates[model.output_col].copy()
                 delta_mu, delta_var, mu_pos, var_pos = model.backward(y_covar)
-                mu_pred_covar, var_pred_covar = common.calc_observation(
-                    mu_pos, var_pos, model.observation_matrix
-                )
+                # A missing covariate keeps its prediction, without observation noise
+                if not np.any(np.isnan(y_covar)):
+                    mu_pred_covar, var_pred_covar = common.calc_observation(
+                        mu_pos, var_pos, model.observation_matrix
+                    )
                 if update_param_covar_model and model.lstm_net:
                     model.update_lstm_param(delta_mu, delta_var)
 

@@ -1497,9 +1497,6 @@ class Model:
             self.observation_matrix,
         )
 
-        # TODO: check replacing Nan could create problems
-        delta_mu_states = np.nan_to_num(delta_mu_states, nan=0.0)
-        delta_var_states = np.nan_to_num(delta_var_states, nan=0.0)
         mu_states_posterior = self.mu_states_prior + delta_mu_states
         var_states_posterior = self.var_states_prior + delta_var_states
 
