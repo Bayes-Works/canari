@@ -141,7 +141,6 @@ def backward(
                     Both deltas are zero when the observation is missing (NaN).
     """
     if np.any(np.isnan(obs)):
-        # A missing observation carries no information: the posterior equals the prior
         num_states = var_states_prior.shape[0]
         return np.zeros((num_states, 1)), np.zeros((num_states, num_states))
 

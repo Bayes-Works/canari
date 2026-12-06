@@ -180,7 +180,7 @@ class Model:
         self.var_states_prior = None
         self.mu_states_posterior = None
         self.var_states_posterior = None
-        self._posterior_obs_missing = False
+        self._obs_missing = False
         self.mu_obs_predict = None
         self.var_obs_predict = None
         self.transition_matrix = None
@@ -832,7 +832,7 @@ class Model:
         Estimate delta for v2bar which is the second output of the LSTM network
         """
 
-        if self._posterior_obs_missing:
+        if self._obs_missing:
             return 0.0, 0.0
 
         noise_index = self.get_states_index("heteroscedastic noise")
@@ -1493,6 +1493,8 @@ class Model:
                     The posterior variance of the hidden states.
         """
 
+        self._obs_missing = np.any(np.isnan(obs))
+
         delta_mu_states, delta_var_states = common.backward(
             obs,
             self.mu_obs_predict,
@@ -1526,8 +1528,6 @@ class Model:
 
         self.mu_states_posterior = mu_states_posterior
         self.var_states_posterior = var_states_posterior
-        if self.lstm_net and self.lstm_net.model_noise:
-            self._posterior_obs_missing = np.any(np.isnan(obs))
 
         return (
             delta_mu_states,
