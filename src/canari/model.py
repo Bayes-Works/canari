@@ -615,7 +615,7 @@ class Model:
                 replace_index=self.get_states_index("phi_autoregression"),
             ).get_results()
 
-        if "AR_error" in self.states_name:
+        if "AR_error" in self.states_name and not self._obs_missing:
             ar_index = self.get_states_index("autoregression")
             ar_error_index = self.get_states_index("AR_error")
             W2_index = self.get_states_index("W2")
