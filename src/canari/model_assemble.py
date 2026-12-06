@@ -80,8 +80,13 @@ class ModelAssemble:
                 delta_mu, delta_var, mu_pos, var_pos = model.backward(y_covar)
                 # A missing covariate keeps its prediction, without observation noise
                 if not np.any(np.isnan(y_covar)):
+                    observation_matrix_no_noise = model.observation_matrix.copy()
+                    for noise in ("white noise", "heteroscedastic noise"):
+                        noise_index = model.get_states_index(noise)
+                        if noise_index is not None:
+                            observation_matrix_no_noise[0, noise_index] = 0
                     mu_pred_covar, var_pred_covar = common.calc_observation(
-                        mu_pos, var_pos, model.observation_matrix
+                        mu_pos, var_pos, observation_matrix_no_noise
                     )
                 if update_param_covar_model and model.lstm_net:
                     model.update_lstm_param(delta_mu, delta_var)
