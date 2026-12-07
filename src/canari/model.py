@@ -180,6 +180,7 @@ class Model:
         self.var_states_prior = None
         self.mu_states_posterior = None
         self.var_states_posterior = None
+        self._obs_missing = False
         self.mu_obs_predict = None
         self.var_obs_predict = None
         self.transition_matrix = None
@@ -614,7 +615,7 @@ class Model:
                 replace_index=self.get_states_index("phi_autoregression"),
             ).get_results()
 
-        if "AR_error" in self.states_name:
+        if "AR_error" in self.states_name and not self._obs_missing:
             ar_index = self.get_states_index("autoregression")
             ar_error_index = self.get_states_index("AR_error")
             W2_index = self.get_states_index("W2")
@@ -830,6 +831,9 @@ class Model:
         """
         Estimate delta for v2bar which is the second output of the LSTM network
         """
+
+        if self._obs_missing:
+            return 0.0, 0.0
 
         noise_index = self.get_states_index("heteroscedastic noise")
         mu_noise_posterior = self.mu_states_posterior[noise_index]
@@ -1489,6 +1493,8 @@ class Model:
                     The posterior variance of the hidden states.
         """
 
+        self._obs_missing = np.any(np.isnan(obs))
+
         delta_mu_states, delta_var_states = common.backward(
             obs,
             self.mu_obs_predict,
@@ -1497,9 +1503,6 @@ class Model:
             self.observation_matrix,
         )
 
-        # TODO: check replacing Nan could create problems
-        delta_mu_states = np.nan_to_num(delta_mu_states, nan=0.0)
-        delta_var_states = np.nan_to_num(delta_var_states, nan=0.0)
         mu_states_posterior = self.mu_states_prior + delta_mu_states
         var_states_posterior = self.var_states_prior + delta_var_states
 

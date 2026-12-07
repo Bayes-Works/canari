@@ -138,7 +138,12 @@ def backward(
                     The delta or corrections for the hidden states means.
                 - **delta_var_states** (np.ndarray):
                     The delta or corrections for the hidden states covariance matrix.
+                    Both deltas are zero when the observation is missing (NaN).
     """
+    if np.any(np.isnan(obs)):
+        num_states = var_states_prior.shape[0]
+        return np.zeros((num_states, 1)), np.zeros((num_states, num_states))
+
     cov_obs_states = observation_matrix @ var_states_prior
     jcb = cov_obs_states.T @ np.linalg.pinv(var_obs_predict, rcond=1e-12)
     delta_mu_states = jcb @ (obs - mu_obs_predict)
