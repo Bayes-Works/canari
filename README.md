@@ -48,7 +48,7 @@ Canari is released under the MIT license.
 * [Anomaly Detection with the Switching Kalman Filter for Structural Health Monitoring](https://profs.polymtl.ca/jagoulet/Site/Papers/2017_Nguyen_and_Goulet_AD-SKF.pdf) (Luong Ha Nguyen and James-A. Goulet, 2018)
 * [Bayesian dynamic linear models for structural health monitoring](https://profs.polymtl.ca/jagoulet/Site/Papers/Goulet_BDLM_SHM_2017_preprint.pdf)(James-A. Goulet, 2017)
 ### Theses
-*[Analytically Tractable Bayesian Recurrent Neural Networks with Structural Health Monitoring Applications](https://profs.polymtl.ca/jagoulet/Site/Papers/DV_Thesis_2024.pdf) (Van-Dai Vuong, 2024)
+* [Analytically Tractable Bayesian Recurrent Neural Networks with Structural Health Monitoring Applications](https://profs.polymtl.ca/jagoulet/Site/Papers/DV_Thesis_2024.pdf) (Van-Dai Vuong, 2024)
 * [Analytical Bayesian Parameter Inference for Probabilistic Models with Engineering Applications](https://profs.polymtl.ca/jagoulet/Site/Papers/BhargobDekaThesis.pdf) (Bhargob Deka, 2022)
 * [Real-time Anomaly Detection in the Behaviour of Structures](https://profs.polymtl.ca/jagoulet/Site/Papers/LHNguyen_these_2019.pdf) (Luong Ha Nguyen, 2019)
 ### Book chapter
