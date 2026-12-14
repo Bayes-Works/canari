@@ -1,6 +1,6 @@
 {
     "1": {
-        "data_path": "data/benchmark_data/test_1_data.csv",
+        "data_path": "/Users/vuongdai/Desktop/backup_canari/benchmark/data_20260114/benchmark_data/test_1_data.csv",
         "output_col": [
             0
         ],
@@ -44,7 +44,7 @@
         "saved_result_path": "saved_results/BM1"
     },
     "2": {
-        "data_path": "data/benchmark_data/test_2_data.csv",
+        "data_path": "/Users/vuongdai/Desktop/backup_canari/benchmark/data_20260114/benchmark_data/test_2_data.csv",
         "output_col": [
             0
         ],
@@ -73,8 +73,8 @@
             2e-1
         ],
         "std_transition_error": [
-            1e-6,
-            1e-4
+            1e-5,
+            1e-2
         ],
         "norm_to_abnorm_prob": [
             1e-6,
@@ -88,7 +88,7 @@
         "saved_result_path": "saved_results/BM2"
     },
     "3": {
-        "data_path": "data/benchmark_data/test_3_data.csv",
+        "data_path": "/Users/vuongdai/Desktop/backup_canari/benchmark/data_20260114/benchmark_data/test_3_data.csv",
         "output_col": [
             0
         ],
@@ -117,8 +117,8 @@
             2e-1
         ],
         "std_transition_error": [
-            1e-6,
-            1e-4
+            1e-5,
+            1e-2
         ],
         "norm_to_abnorm_prob": [
             1e-6,
@@ -132,7 +132,7 @@
         "saved_result_path": "saved_results/BM3"
     },
     "4": {
-        "data_path": "data/benchmark_data/test_4_data.csv",
+        "data_path": "/Users/vuongdai/Desktop/backup_canari/benchmark/data_20260114/benchmark_data/test_4_data.csv",
         "output_col": [
             0
         ],
@@ -164,8 +164,8 @@
             2e-1
         ],
         "std_transition_error": [
-            1e-6,
-            1e-4
+            1e-5,
+            1e-2
         ],
         "norm_to_abnorm_prob": [
             1e-6,
@@ -179,7 +179,7 @@
         "saved_result_path": "saved_results/BM4"
     },
     "5": {
-        "data_path": "data/benchmark_data/test_5_data.csv",
+        "data_path": "/Users/vuongdai/Desktop/backup_canari/benchmark/data_20260114/benchmark_data/test_5_data.csv",
         "output_col": [
             0
         ],
@@ -211,8 +211,8 @@
             2e-1
         ],
         "std_transition_error": [
-            1e-6,
-            1e-4
+            1e-5,
+            1e-2
         ],
         "norm_to_abnorm_prob": [
             1e-6,
@@ -226,7 +226,7 @@
         "saved_result_path": "saved_results/BM5"
     },
     "6": {
-        "data_path": "data/benchmark_data/test_6_data.csv",
+        "data_path": "/Users/vuongdai/Desktop/backup_canari/benchmark/data_20260114/benchmark_data/test_6_data.csv",
         "output_col": [
             0
         ],
@@ -258,8 +258,8 @@
             2e-1
         ],
         "std_transition_error": [
-            1e-6,
-            1e-4
+            1e-5,
+            1e-2
         ],
         "norm_to_abnorm_prob": [
             1e-6,
@@ -273,7 +273,7 @@
         "saved_result_path": "saved_results/BM6"
     },
     "7": {
-        "data_path": "data/benchmark_data/test_7_data.csv",
+        "data_path": "/Users/vuongdai/Desktop/backup_canari/benchmark/data_20260114/benchmark_data/test_7_data.csv",
         "output_col": [
             0
         ],
@@ -305,8 +305,8 @@
             2e-1
         ],
         "std_transition_error": [
-            1e-6,
-            1e-4
+            1e-5,
+            1e-2
         ],
         "norm_to_abnorm_prob": [
             1e-6,
@@ -320,7 +320,7 @@
         "saved_result_path": "saved_results/BM7"
     },
     "8": {
-        "data_path": "data/benchmark_data/test_8_data.csv",
+        "data_path": "/Users/vuongdai/Desktop/backup_canari/benchmark/data_20260114/benchmark_data/test_8_data.csv",
         "output_col": [
             0
         ],
@@ -352,8 +352,8 @@
             2e-1
         ],
         "std_transition_error": [
-            1e-6,
-            1e-4
+            1e-5,
+            1e-2
         ],
         "norm_to_abnorm_prob": [
             1e-6,
@@ -367,7 +367,7 @@
         "saved_result_path": "saved_results/BM8"
     },
     "9": {
-        "data_path": "data/benchmark_data/test_9_data.csv",
+        "data_path": "/Users/vuongdai/Desktop/backup_canari/benchmark/data_20260114/benchmark_data/test_9_data.csv",
         "output_col": [
             0
         ],
@@ -399,8 +399,8 @@
             2e-1
         ],
         "std_transition_error": [
-            1e-6,
-            1e-4
+            1e-5,
+            1e-2
         ],
         "norm_to_abnorm_prob": [
             1e-6,
@@ -414,7 +414,7 @@
         "saved_result_path": "saved_results/BM9"
     },
     "10": {
-        "data_path": "data/benchmark_data/test_10_data.csv",
+        "data_path": "/Users/vuongdai/Desktop/backup_canari/benchmark/data_20260114/benchmark_data/test_10_data.csv",
         "output_col": [
             0
         ],
@@ -446,8 +446,8 @@
             2e-1
         ],
         "std_transition_error": [
-            1e-6,
-            1e-4
+            1e-5,
+            1e-2
         ],
         "norm_to_abnorm_prob": [
             1e-6,
@@ -461,7 +461,7 @@
         "saved_result_path": "saved_results/BM10"
     },
     "11": {
-        "data_path": "data/benchmark_data/test_11_data.csv",
+        "data_path": "/Users/vuongdai/Desktop/backup_canari/benchmark/data_20260114/benchmark_data/test_11_data.csv",
         "output_col": [
             0
         ],
@@ -491,7 +491,7 @@
         ],
         "std_transition_error": [
             1e-5,
-            1e-3
+            1e-2
         ],
         "norm_to_abnorm_prob": [
             1e-5,

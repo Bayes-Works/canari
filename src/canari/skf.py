@@ -34,6 +34,10 @@ class SKF:
         abnorm_to_norm_prob (float): Transition probability from abnormal to normal.
         norm_model_prior_prob (float): Prior probability of the normal model.
         conditional_likelihood (bool): Whether to use conditional log-likelihood. Defaults to False.
+        transition_noise_state (str, optional): Hidden state receiving the transition noise in
+            'norm_abnorm'. Defaults to None: the last state the abnormal model has and the
+            normal model lacks (e.g. "acceleration" for LT/LA) or, if both models have the
+            same states (e.g. two local trends), the highest-order baseline state ("trend").
 
     Examples:
         >>> from canari.component import LocalTrend, LocalAcceleration, LstmNetwork, WhiteNoise
@@ -133,12 +137,14 @@ class SKF:
         abnorm_to_norm_prob: Optional[float] = 0.1,
         norm_model_prior_prob: Optional[float] = 0.99,
         conditional_likelihood: Optional[bool] = False,
+        transition_noise_state: Optional[str] = None,
     ):
         """
         Initialization
         """
 
         self.std_transition_error = std_transition_error
+        self.transition_noise_state = transition_noise_state
         self.norm_to_abnorm_prob = norm_to_abnorm_prob
         self.abnorm_to_norm_prob = abnorm_to_norm_prob
         self.norm_model_prior_prob = norm_model_prior_prob
@@ -300,6 +306,50 @@ class SKF:
             )
         return soure_model, target_model, states_diff
 
+    def _get_transition_noise_state(self, abnorm_model: Model, states_diff: list) -> str:
+        """Choose the hidden state that receives the transition noise in 'norm_abnorm'.
+
+        - If `transition_noise_state` is set, use it.
+        - Else, if the abnormal model has states the normal model does not
+          (e.g. LT vs LA), use the last of them, i.e. "acceleration".
+        - Else (e.g. two local trend models), use the highest-order baseline state of
+          the abnormal model: "acceleration", "trend" or "level".
+
+        Args:
+            abnorm_model (Model): Abnormal model, padded to the common state space.
+            states_diff (list[str]): States added to the normal model when padding.
+
+        Returns:
+            str: Name of the state receiving the transition noise.
+        """
+
+        if self.transition_noise_state is not None:
+            noise_state = self.transition_noise_state
+        elif states_diff:
+            noise_state = states_diff[-1]
+        else:
+            noise_state = next(
+                (
+                    state
+                    for state in ("acceleration", "trend", "level")
+                    if state in abnorm_model.states_name
+                ),
+                None,
+            )
+            if noise_state is None:
+                raise ValueError(
+                    "Cannot find a baseline state to add the transition noise to; "
+                    "set `transition_noise_state`."
+                )
+
+        noise_index = abnorm_model.get_states_index(noise_state)
+        if noise_index is None or isinstance(noise_index, list):
+            raise ValueError(
+                f"`transition_noise_state` '{noise_state}' must match exactly one "
+                f"hidden state; states are {abnorm_model.states_name}."
+            )
+        return noise_state
+
     def _create_transition_model(
         self,
         norm_model: Model,
@@ -331,9 +381,11 @@ class SKF:
         abnorm_norm = copy.deepcopy(norm_norm)
         norm_abnorm = copy.deepcopy(abnorm_abnorm)
 
-        # Add transition noise to norm_abnorm.process_noise_matrix
-        index_states_diff = norm_norm.get_states_index(states_diff[-1])
-        norm_abnorm.process_noise_matrix[index_states_diff, index_states_diff] = (
+        # Add transition noise to norm_abnorm.process_noise_matrix. Added (+=) rather
+        # than overwritten, so the abnormal model's own process noise is kept.
+        noise_state = self._get_transition_noise_state(norm_abnorm, states_diff)
+        noise_index = norm_abnorm.get_states_index(noise_state)
+        norm_abnorm.process_noise_matrix[noise_index, noise_index] += (
             self.std_transition_error**2
         )
 
@@ -772,6 +824,7 @@ class SKF:
         save_dict["norm_to_abnorm_prob"] = self.norm_to_abnorm_prob
         save_dict["abnorm_to_norm_prob"] = self.abnorm_to_norm_prob
         save_dict["norm_model_prior_prob"] = self.norm_model_prior_prob
+        save_dict["transition_noise_state"] = self.transition_noise_state
 
         return save_dict
 
@@ -823,6 +876,7 @@ class SKF:
             norm_to_abnorm_prob=save_dict["norm_to_abnorm_prob"],
             abnorm_to_norm_prob=save_dict["abnorm_to_norm_prob"],
             norm_model_prior_prob=save_dict["norm_model_prior_prob"],
+            transition_noise_state=save_dict.get("transition_noise_state"),
         )
         skf.model["norm_norm"].set_states(
             save_dict["norm_model"]["memory"]["mu_states"],
