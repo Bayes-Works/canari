@@ -489,9 +489,11 @@ class DataProcess:
         """
         Decompose a time series into a linear trend, seasonality, and residual following:
 
-         - Use a Fourier transform to estimate seasonality.
-         - `Deseasonalized_data = data - seasonality`
-         - Estimate a linear trend by fitting `Deseasonalized_data` with a first order polynomial
+         - Remove a first linear fit, then use a Fourier transform to estimate the main period.
+         - Estimate the linear trend by fitting a line and a sine of that period together, using
+           only the observed data. If the data covers less than about two periods, use the first 
+           linear fit, or a zero slope if this fit is too weak to be told apart from seasonality.
+         - Estimate seasonality by averaging `data - trend` at each step of the period.
          - Estimate residual = data - trend - seasonality
 
         Args:
@@ -515,13 +517,11 @@ class DataProcess:
                 )
             return data
 
-        def estimate_window(data):
-            fft_spectrum = np.fft.fft(data - np.mean(data))
-            frequencies = np.fft.fftfreq(len(data))
-            power = np.abs(fft_spectrum)
-            peak_frequency = frequencies[np.argmax(power[1:]) + 1]
-            period = int(1 / peak_frequency) if peak_frequency > 0 else len(data) // 10
-            return max(3, period)
+        def estimate_period(detrended_data):
+            padding = 10
+            num_fft = padding * len(detrended_data)
+            power = np.abs(np.fft.rfft(detrended_data, num_fft))
+            return num_fft / (np.argmax(power[padding:]) + padding)
 
         def estimate_seasonality(data, window):
             period = window
@@ -530,15 +530,26 @@ class DataProcess:
                 seasonality[i::period] = np.mean(data[i::period])
             return seasonality - np.mean(seasonality)
 
-        def estimate_trend(deseasonalized_data):
-            x = np.arange(len(deseasonalized_data))
-            slope, intercept = np.polyfit(x, deseasonalized_data, 1)
-            return slope * x + intercept, slope
+        def estimate_trend(data, period=None):
+            x = np.arange(len(data))
+            columns = [x, np.ones(len(x))]
+            if period is not None:
+                angle = 2 * np.pi * x / period
+                columns += [np.cos(angle), np.sin(angle)]
+            columns = np.column_stack(columns)
+            observed = ~np.isnan(data)
+            coef = np.linalg.lstsq(columns[observed], data[observed], rcond=None)[0]
+            return coef[0] * x + coef[1], coef[0]
 
-        data = handle_missing_data(np.array(data))
-        window = estimate_window(data)
-        seasonality = estimate_seasonality(data, window)
-        deseasonalized_data = data - seasonality
-        trend, slope = estimate_trend(deseasonalized_data)
+        data = np.array(data, dtype=float)
+        trend, slope = estimate_trend(data)
+        detrended_data = np.nan_to_num(data - trend)
+        period = estimate_period(detrended_data)
+        if len(data) / period >= 1.75:
+            trend, slope = estimate_trend(data, period)
+        elif np.std(trend) < 2 * np.std(detrended_data):
+            trend, slope = np.full(len(data), np.nanmean(data)), 0.0
+        data = handle_missing_data(data)
+        seasonality = estimate_seasonality(data - trend, max(3, round(period)))
         residual = data - trend - seasonality
         return trend, slope, seasonality, residual
