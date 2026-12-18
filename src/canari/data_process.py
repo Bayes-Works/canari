@@ -518,7 +518,7 @@ class DataProcess:
             return data
 
         def estimate_period(detrended_data):
-            padding = 10  # add zeros at the end, up to 10 * len(input data) in total
+            padding = 10
             num_fft = padding * len(detrended_data)
             power = np.abs(np.fft.rfft(detrended_data, num_fft))
             return num_fft / (np.argmax(power[padding:]) + padding)
@@ -531,11 +531,9 @@ class DataProcess:
             return seasonality - np.mean(seasonality)
 
         def estimate_trend(data, period=None):
-            # Fit a line, together with a sine if the period is given, to the observed data
             x = np.arange(len(data))
             columns = [x, np.ones(len(x))]
             if period is not None:
-                # One sine is enough: the slowest wave of a pattern distorts the slope most
                 angle = 2 * np.pi * x / period
                 columns += [np.cos(angle), np.sin(angle)]
             columns = np.column_stack(columns)
@@ -550,7 +548,6 @@ class DataProcess:
         if len(data) / period >= 1.75:
             trend, slope = estimate_trend(data, period)
         elif np.std(trend) < 2 * np.std(detrended_data):
-            # With less than about two cycles, a line this weak can come from seasonality alone
             trend, slope = np.full(len(data), np.nanmean(data)), 0.0
         data = handle_missing_data(data)
         seasonality = estimate_seasonality(data - trend, max(3, round(period)))
