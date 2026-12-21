@@ -523,8 +523,7 @@ class DataProcess:
             power = np.abs(np.fft.rfft(detrended_data, num_fft))
             return num_fft / (np.argmax(power[padding:]) + padding)
 
-        def estimate_seasonality(data, window):
-            period = window
+        def estimate_seasonality(data, period):
             seasonality = np.zeros_like(data)
             for i in range(period):
                 seasonality[i::period] = np.mean(data[i::period])
