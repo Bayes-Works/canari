@@ -42,8 +42,8 @@ df_raw.columns = ["obs"]
 
 # # LL anomaly
 # anm_type = 'LL'
-# time_anomaly = 52*6
-# anm_mag = 17
+# time_anomaly = 52*5
+# anm_mag = 35
 # anm_baseline = np.ones(len(df_raw)) * anm_mag
 # anm_baseline[:time_anomaly] = 0
 # df_raw = df_raw.add(anm_baseline, axis=0)
@@ -51,7 +51,7 @@ df_raw.columns = ["obs"]
 # # Second anomaly
 # anm2_type = 'LL'
 # time_anomaly2 = 52*8
-# anm2_mag = 17
+# anm2_mag = 35
 # anm2_baseline = np.ones(len(df_raw)) * anm2_mag
 # anm2_baseline[:time_anomaly2] = 0
 # df_raw = df_raw.add(anm2_baseline, axis=0)
