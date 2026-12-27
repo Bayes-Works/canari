@@ -154,6 +154,51 @@ def backward(
     )
 
 
+def distribution_update(
+    obs: float,
+    var_obs: float,
+    mu_obs_predict: np.ndarray,
+    var_obs_predict: np.ndarray,
+    var_states_prior: np.ndarray,
+    observation_matrix: np.ndarray,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Perform the backward step in Kalman filter when the observation is itself uncertain,
+    i.e., it is a Gaussian distribution with mean `obs` and variance `var_obs` instead of a
+    point value. With `var_obs = 0`, this is equivalent to :meth:`backward`.
+
+    Args:
+        obs (float): Mean of the observation.
+        var_obs (float): Variance of the observation.
+        mu_obs_predict (np.ndarray): Predicted mean.
+        var_obs_predict (np.ndarray): Predicted variance.
+        var_states_prior (np.ndarray): Prior covariance matrix for hidden states.
+        observation_matrix (np.ndarray): Observation matrix.
+
+    Returns:
+        Tuple[np.ndarray, np.ndarray]:
+            A tuple containing:
+
+                - **delta_mu_states** (np.ndarray):
+                    The delta or corrections for the hidden states means.
+                - **delta_var_states** (np.ndarray):
+                    The delta or corrections for the hidden states covariance matrix.
+                    Both deltas are zero when the observation is missing (NaN).
+    """
+    if np.any(np.isnan(obs)):
+        num_states = var_states_prior.shape[0]
+        return np.zeros((num_states, 1)), np.zeros((num_states, num_states))
+
+    cov_obs_states = observation_matrix @ var_states_prior
+    jcb = cov_obs_states.T @ np.linalg.pinv(var_obs_predict, rcond=1e-12)
+    delta_mu_states = jcb @ (obs - mu_obs_predict)
+    delta_var_states = jcb @ (var_obs - var_obs_predict) @ jcb.T
+    return (
+        delta_mu_states.reshape(-1, 1),
+        delta_var_states,
+    )
+
+
 def rts_smoother(
     mu_states_prior: np.ndarray,
     var_states_prior: np.ndarray,

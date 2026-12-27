@@ -11,4 +11,5 @@ from canari.data_visualization import (
 from canari.model import Model
 from canari.model_assemble import ModelAssemble
 from canari.skf import SKF
+from canari.rsic import RSIC
 from canari.optimizer import Optimizer

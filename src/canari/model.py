@@ -1469,15 +1469,19 @@ class Model:
     def backward(
         self,
         obs: float,
+        var_obs: Optional[float] = None,
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """
         Update step in the Kalman filter for one time step.
 
         This function is used at the one-time-step level. Recall :meth:`~canari.common.backward`
-        from :class:`~canari.common`.
+        from :class:`~canari.common`, or :meth:`~canari.common.distribution_update` when
+        `var_obs` is provided.
 
         Args:
             obs (float): Observation value.
+            var_obs (Optional[float]): Variance of the observation, used when the observation
+                is itself uncertain. If None, the observation is a point value. Defaults to None.
 
         Returns:
             Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -1495,13 +1499,23 @@ class Model:
 
         self._obs_missing = np.any(np.isnan(obs))
 
-        delta_mu_states, delta_var_states = common.backward(
-            obs,
-            self.mu_obs_predict,
-            self.var_obs_predict,
-            self.var_states_prior,
-            self.observation_matrix,
-        )
+        if var_obs is None:
+            delta_mu_states, delta_var_states = common.backward(
+                obs,
+                self.mu_obs_predict,
+                self.var_obs_predict,
+                self.var_states_prior,
+                self.observation_matrix,
+            )
+        else:
+            delta_mu_states, delta_var_states = common.distribution_update(
+                obs,
+                var_obs,
+                self.mu_obs_predict,
+                self.var_obs_predict,
+                self.var_states_prior,
+                self.observation_matrix,
+            )
 
         mu_states_posterior = self.mu_states_prior + delta_mu_states
         var_states_posterior = self.var_states_prior + delta_var_states
