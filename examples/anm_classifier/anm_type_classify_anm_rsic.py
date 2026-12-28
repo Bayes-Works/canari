@@ -78,26 +78,10 @@ model = Model(
 )
 model.lstm_net.load_state_dict(model_dict["lstm_network_params"])
 
-# Model generating synthetic time series without anomaly
-generate_model = Model(
-    LocalTrend(mu_states=mu_states_init[0:2].reshape(-1), var_states=[1e-12, 1e-12]),
-    lstm_network,
-    Autoregression(
-        std_error=model_dict["gen_sigma_ar"],
-        phi=model_dict["gen_phi_ar"],
-        mu_states=[mu_states_init[ar_index].item()],
-        var_states=[var_states_init[ar_index, ar_index].item()],
-    ),
-)
-generate_model.lstm_net.load_state_dict(model_dict["lstm_network_params"])
-
-# RSIC with the intervention networks trained by train_rsic.py
-rsic = RSIC(
-    base_model=model,
-    generate_model=generate_model,
-    data_processor=data_processor,
-    drift_model_process_error_std=1e-5,
-)
+# RSIC with the calibration and the intervention networks saved by train_rsic.py. The model
+# generating synthetic time series (generate_model, with data_processor) is only needed to
+# calibrate RSIC and train the intervention networks from scratch, see train_rsic.py.
+rsic = RSIC(base_model=model, drift_model_process_error_std=1e-5)
 with open("saved_params/rsic_syn_simple_phi05.pkl", "rb") as f:
     rsic.load_dict(pickle.load(f))
 

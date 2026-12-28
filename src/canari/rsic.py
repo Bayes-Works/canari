@@ -44,10 +44,15 @@ class RSIC:
             states, e.g., built from :class:`~canari.component.baseline_component.LocalTrend`,
             :class:`~canari.component.lstm_component.LstmNetwork` and
             :class:`~canari.component.autoregression_component.Autoregression` components.
-        generate_model (Model): Model with the same components as `base_model`, used to
-            generate synthetic time series when calibrating the detection and when collecting
-            training samples for the intervention networks.
-        data_processor (DataProcess): Data processor of the time series.
+        generate_model (Optional[Model]): Model with the same components as `base_model`,
+            used to generate synthetic time series without anomaly in
+            :meth:`estimate_LTd_distribution` and :meth:`collect_training_samples`, i.e., to
+            calibrate RSIC and to train the intervention networks from scratch.
+            :meth:`filter` keeps it in step with `base_model`, so it must be given here. It is
+            not needed when the calibration constants and the intervention networks are
+            loaded with :meth:`load_dict`. Defaults to None.
+        data_processor (Optional[DataProcess]): Data processor of the time series, needed
+            together with `generate_model` to generate synthetic time series. Defaults to None.
         drift_model_process_error_std (Optional[float]): Process error standard deviation for
             the local trend component of the drift model. Defaults to 1e-5.
         anomaly_prior_prob (Optional[float]): Prior probability of an anomaly at each time
@@ -64,8 +69,18 @@ class RSIC:
 
     Examples:
         >>> from canari import RSIC
+        >>> # Calibrate and train the intervention networks from scratch
         >>> rsic = RSIC(base_model=model, generate_model=generate_model,
                         data_processor=data_processor)
+        >>> rsic.initialize_drift_model(train_val_data)
+        >>> rsic.filter(train_val_data)
+        >>> rsic.estimate_LTd_distribution()
+        >>> rsic.tune_detection_threshold(train_val_data)
+        >>> rsic.collect_training_samples(1000, "data/rsic_training_samples.csv")
+        >>> rsic.learn_intervention("data/rsic_training_samples.csv")
+        >>> saved_dict = rsic.get_dict()
+        >>> # Detect with the saved calibration and networks: no generation model needed
+        >>> rsic = RSIC(base_model=model)
         >>> rsic.load_dict(saved_dict)
         >>> rsic.initialize_drift_model(train_val_data)
         >>> rsic.filter(train_val_data)
@@ -121,8 +136,8 @@ class RSIC:
     def __init__(
         self,
         base_model: Model,
-        generate_model: Model,
-        data_processor: DataProcess,
+        generate_model: Optional[Model] = None,
+        data_processor: Optional[DataProcess] = None,
         drift_model_process_error_std: Optional[float] = 1e-5,
         anomaly_prior_prob: Optional[float] = 0.002,
         look_back_window: Optional[int] = 128,
@@ -191,10 +206,11 @@ class RSIC:
         self._drift_init_var_states = self.drift_model.var_states.copy()
 
         self.base_model.initialize_states_history()
-        self.generate_model.initialize_states_history()
         self._materialize_lstm_states(self.base_model)
-        self._materialize_lstm_states(self.generate_model)
         self._base_init_memory = self.base_model.get_memory()
+        if self.generate_model is not None:
+            self.generate_model.initialize_states_history()
+            self._materialize_lstm_states(self.generate_model)
 
     @staticmethod
     def _materialize_lstm_states(model: Model):
@@ -475,6 +491,12 @@ class RSIC:
         Generate synthetic time series without anomaly that continue the validation set.
         """
 
+        if self.generate_model is None or self.data_processor is None:
+            raise ValueError(
+                "Generating synthetic time series, in estimate_LTd_distribution and "
+                "collect_training_samples, needs generate_model and data_processor. Create "
+                "RSIC with both, then call filter on the training and validation sets."
+            )
         covariates_col = self.data_processor.covariates_col
         _, validation_index, _ = self.data_processor.get_split_indices()
         time_covariate_info = {
@@ -525,8 +547,9 @@ class RSIC:
         self, data: Dict[str, np.ndarray]
     ) -> Tuple[np.ndarray, np.ndarray, StatesHistory]:
         """
-        Filter the base, generation and drift models over `data` without detecting anomalies,
-        e.g., on the training and validation sets before :meth:`detect`.
+        Filter the base and drift models, and the generation model if given, over `data`
+        without detecting anomalies, e.g., on the training and validation sets before
+        :meth:`detect`.
 
         Args:
             data (Dict[str, np.ndarray]): Includes 'x' and 'y'.
@@ -550,7 +573,8 @@ class RSIC:
         std_obs_preds = []
         for x, y in zip(data["x"], data["y"]):
             mu_obs_pred, var_obs_pred = self._base_filter_step(self.base_model, x, y)
-            self._generate_model_filter_step(x, y)
+            if self.generate_model is not None:
+                self._generate_model_filter_step(x, y)
             self._drift_filter_step(self.drift_model, self.base_model)
 
             self.p_anm.append(0.0)
@@ -574,7 +598,8 @@ class RSIC:
         """
         Estimate :attr:`mu_LTd` and :attr:`std_LTd`, the distribution of `LTd` without
         anomaly. The samples are the prior means of `LTd` on the data filtered so far, and on
-        synthetic time series generated by the generation model. Call it after :meth:`filter`.
+        synthetic time series generated by the generation model, which requires
+        `generate_model` and `data_processor`. Call it after :meth:`filter`.
 
         Args:
             num_time_series (Optional[int]): Number of synthetic time series. Defaults to 10.
@@ -655,7 +680,8 @@ class RSIC:
     ):
         """
         Collect training samples for the intervention networks and save them to a csv file.
-        Synthetic time series are generated by the generation model, and each one receives
+        Synthetic time series are generated by the generation model, which requires
+        `generate_model` and `data_processor`, and each one receives
         either no anomaly, an LT anomaly or an LL anomaly with a random start and magnitude.
         At each time step, a sample stores the history of `LTd` (the input of the networks),
         the anomaly type (0: none, 1: LT, 2: LL), its magnitude and the number of time steps
