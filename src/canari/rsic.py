@@ -617,7 +617,9 @@ class RSIC:
             num_time_series, num_time_steps
         )
         with self._preserve_lstm_states(self.base_model) as lstm_states:
-            for one_time_series in tqdm(generated_ts):
+            for one_time_series in tqdm(
+                generated_ts, desc="LTd distribution (synthetic series)"
+            ):
                 base_model = self._copy_model(self.base_model)
                 if lstm_states is not None:
                     base_model.lstm_net.set_lstm_states(lstm_states)
@@ -749,7 +751,9 @@ class RSIC:
             "p_anm": [],
         }
         with self._preserve_lstm_states(self.base_model) as lstm_states:
-            for k, one_time_series in enumerate(tqdm(generated_ts)):
+            for k, one_time_series in enumerate(
+                tqdm(generated_ts, desc="Training samples (synthetic series)")
+            ):
                 base_model = self._copy_model(self.base_model)
                 if lstm_states is not None:
                     base_model.lstm_net.set_lstm_states(lstm_states)
@@ -843,12 +847,17 @@ class RSIC:
         self.lt_network = _build_intervention_network(num_inputs, 2)
         self.ll_network = _build_intervention_network(num_inputs, 1)
         test_mse = {}
-        for name, network, data_sets in (
-            ("lt_network", self.lt_network, lt_sets),
-            ("ll_network", self.ll_network, ll_sets),
+        for name, label, network, data_sets in (
+            ("lt_network", "LT", self.lt_network, lt_sets),
+            ("ll_network", "LL", self.ll_network, ll_sets),
         ):
             test_mse[name] = _train_intervention_network(
-                network, data_sets, max_training_epoch, batch_size, patience
+                network,
+                data_sets,
+                max_training_epoch,
+                batch_size,
+                patience,
+                desc=f"{label} network training (epochs)",
             )
         return test_mse
 
@@ -1426,10 +1435,11 @@ def _train_intervention_network(
     max_training_epoch: int,
     batch_size: int,
     patience: int,
+    desc: Optional[str] = None,
 ) -> float:
     """
     Train an intervention network with early stopping on the validation loss, rounded to
-    three decimals.
+    three decimals. `desc` labels the progress bar over the epochs.
 
     Returns:
         float: Mean squared error on the test set.
@@ -1439,6 +1449,7 @@ def _train_intervention_network(
     num_batches = len(train_targets) // batch_size
     best_loss = float("inf")
     epochs_left = patience
+    progress_bar = tqdm(total=max_training_epoch, desc=desc)
     for _ in range(max_training_epoch):
         for i in range(num_batches):
             batch = slice(i * batch_size, (i + 1) * batch_size)
@@ -1455,6 +1466,7 @@ def _train_intervention_network(
         validation_loss = round(
             _batch_mse(network, *data_sets["validation"], batch_size), 3
         )
+        progress_bar.update()
         if validation_loss < best_loss:
             best_loss = validation_loss
             epochs_left = patience
@@ -1462,5 +1474,6 @@ def _train_intervention_network(
             epochs_left -= 1
             if epochs_left == 0:
                 break
+    progress_bar.close()
 
     return _batch_mse(network, *data_sets["test"], batch_size)
